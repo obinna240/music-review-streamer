@@ -9,15 +9,37 @@ import com.google.pubsub.v1.PushConfig;
 import com.google.pubsub.v1.Subscription;
 import com.google.pubsub.v1.SubscriptionName;
 import com.google.pubsub.v1.TopicName;
+import com.osztech.dataflow.utils.MusicPubsourceUtils;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import org.apache.beam.repackaged.core.org.apache.commons.lang3.StringUtils;
+import org.apache.beam.sdk.Pipeline;
+import org.apache.beam.sdk.io.gcp.pubsub.PubsubMessage;
+import org.apache.beam.sdk.values.PCollection;
 
 import java.io.IOException;
-import java.util.Optional;
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class MusicSubscriber {
+
+
+
+    public PCollection<PubsubMessage> ofTopic(String subscription, Pipeline p) {
+        return cachedTopic(p, subscription);
+    }
+
+    private PCollection<PubsubMessage> cachedTopic(Pipeline p, String subscription) {
+        if (existing.containsKey(subscription)) {
+            return existing.get(subscription);
+        }
+        existing.put(subscription, new MusicPubsourceUtils(subscription).createSource(p));
+        return existing.get(subscription);
+    }
+
+    private Map<String, PCollection<PubsubMessage>> existing =
+            new ConcurrentHashMap<String, PCollection<PubsubMessage>>();
 
     public static void createSubscription(String project, String topic) throws IOException {
 
